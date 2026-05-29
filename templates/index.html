@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Road Classification System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand">
+        <h1 class="brand__title">Road Classification System</h1>
+        <p class="brand__subtitle">Satellite remote-sensing road type classification & feature extraction platform</p>
+      </div>
+      <div class="status-chips">
+        <span class="chip"><span class="chip__dot"></span>ONLINE</span>
+        <span class="chip"><span class="chip__dot"></span>STANDARD-BASE</span>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <section class="panel preview-card">
+        <div class="panel__heading">
+          <div>
+            <h2 class="panel__title">Inference Workspace</h2>
+            <p class="preview-note">Upload a road image to get a prediction and confidence breakdown.</p>
+          </div>
+          <span class="status-badge"><span></span>Ready for inference</span>
+        </div>
+
+        <div class="preview-card__image">
+          {% if image_data %}
+          <img src="data:image/png;base64,{{ image_data }}" alt="Uploaded road preview">
+          {% else %}
+          <div class="preview-placeholder">
+            <p>No image uploaded</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data" class="upload-form">
+          <label for="file">Choose a road image</label>
+          <input type="file" id="file" name="file" accept="image/*" required>
+          <div class="button-row">
+            <button type="submit">Classify Road Type</button>
+            <button type="submit" formaction="{{ url_for('reset') }}" formnovalidate class="reset-button"><span class="button-icon">⟲</span> Reset Image</button>
+          </div>
+        </form>
+        <div class="shortcut-row">
+          <span class="shortcut-key">Reset Image</span>
+        </div>
+
+        {% if error %}
+        <div class="alert error">{{ error }}</div>
+        {% endif %}
+
+        <div class="metadata-card">
+          <h3>Target Image Metadata</h3>
+          {% if metadata %}
+          <p><strong>Raster Node:</strong> {{ metadata.raster_node }}</p>
+          <p><strong>Ground Truth (Ref):</strong> {{ metadata.ground_truth }}</p>
+          <p><strong>Coordinates:</strong> {{ metadata.coordinates }}</p>
+          {% else %}
+          <p>No image metadata available yet.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__heading">
+          <h2 class="panel__title">Prediction</h2>
+          <span class="status-badge"><span></span>{{ confidence_message or 'Awaiting upload' }}</span>
+        </div>
+
+        {% if prediction %}
+        <div class="metric-card">
+          <h3>Identified Class</h3>
+          <p>{{ prediction | capitalize }}</p>
+        </div>
+
+        <div class="metric-card">
+          <h3>Network Confidence</h3>
+          <p>{{ '%.1f' % confidence_score }}%</p>
+          <div class="confidence-meter">
+            <div class="confidence-meter__fill {{ confidence_level_class }}"></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <h3>Classifier Output</h3>
+          <p><strong>{{ prediction | capitalize }}</strong> identified class</p>
+          <p>Geographic Context: {{ 'Rural farmland' if prediction == 'asphalt' else 'Unpaved corridor' }}</p>
+        </div>
+
+        <div class="feature-grid">
+          {% for feature in features %}
+          <div class="feature-cell">
+            <strong>{{ feature.title }}</strong>
+            <span>{{ feature.value }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="confidence-list">
+          {% for label, score in probs.items() %}
+          <div class="confidence-item">
+            <strong>{{ label | capitalize }}</strong>
+            <span>{{ '%.1f' % (score * 100) }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="metric-card">
+          <h3>Awaiting Input</h3>
+          <p>Select an image file and press "Classify Road Type" to see the result.</p>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <footer>
+      <p>By default, the server runs a rule-based AI sandbox fallback. Use the upload form to classify your road surface image.</p>
+    </footer>
+  </div>
+</body>
+</html>
